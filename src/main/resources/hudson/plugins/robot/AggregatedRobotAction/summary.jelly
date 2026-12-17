@@ -16,8 +16,12 @@ limitations under the License.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:d="jelly:define" xmlns:l="/lib/layout" xmlns:t="/lib/hudson" xmlns:f="/lib/form" xmlns:i="jelly:fmt" xmlns:u="/hudson/plugins/robot/util">
-  <t:summary icon="/plugin/robot/robot-large.png">
-    <h4>${%summary.header}</h4>
-    <u:robotsummary action="${it}"/>
-  </t:summary>
+  <!-- the new build page shows the summary as the card of the AggregatedRobotTab, see its widget.jelly -->
+  <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
+  <j:if test="${!newBuildPage or it.result == null}">
+    <t:summary icon="/plugin/robot/robot-large.png">
+      <h4>${%summary.header}</h4>
+      <u:robotsummary action="${it}"/>
+    </t:summary>
+  </j:if>
 </j:jelly>

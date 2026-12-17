@@ -25,6 +25,7 @@ import hudson.plugins.robot.model.RobotResult;
 import hudson.plugins.robot.model.RobotSuiteResult;
 
 import hudson.tasks.test.AbstractTestResultAction;
+import hudson.tasks.test.TestResultTrendChart;
 import hudson.util.ChartUtil;
 import hudson.util.Graph;
 import hudson.util.HeapSpaceStringConverter;
@@ -34,19 +35,27 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.Calendar;
+import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import jakarta.servlet.ServletException;
 
 import org.apache.commons.lang3.StringUtils;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.StaplerProxy;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
 import com.thoughtworks.xstream.XStream;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import edu.hm.hafner.echarts.Build;
+import edu.hm.hafner.echarts.BuildResult;
+import edu.hm.hafner.echarts.ChartModelConfiguration;
+import io.jenkins.plugins.echarts.BuildTrendChart;
 
 @SuppressFBWarnings(value="UG_SYNC_SET_UNSYNC_GET", justification="Methods are synchronized")
 public class RobotBuildAction extends AbstractTestResultAction<RobotBuildAction> implements StaplerProxy {
@@ -332,6 +341,61 @@ public class RobotBuildAction extends AbstractTestResultAction<RobotBuildAction>
 	@Override
 	public String getUrlName() {
 		return "robot";
+	}
+
+	/**
+	 * Returns the trend of the robot results of this build and of the builds before it, shown in the card of the
+	 * results on the new build page (see {@code widget.jelly}).
+	 */
+	@Restricted(NoExternalUse.class)
+	public BuildTrendChart getRobotTrendChart() {
+		Iterable<BuildResult<RobotBuildAction>> history = () -> new HistoryIterator(this);
+		return new BuildTrendChart(() -> BuildTrendChart.hasAtLeastTwoResults(history),
+				configuration -> new TestResultTrendChart().create(history,
+						ChartModelConfiguration.fromJson(configuration)));
+	}
+
+	/**
+	 * Iterates over the robot results of a build and of the builds before it.
+	 */
+	private static final class HistoryIterator implements Iterator<BuildResult<RobotBuildAction>> {
+		private RobotBuildAction next;
+
+		HistoryIterator(RobotBuildAction action) {
+			next = action;
+		}
+
+		@Override
+		public boolean hasNext() {
+			return next != null;
+		}
+
+		@Override
+		public BuildResult<RobotBuildAction> next() {
+			if (next == null) {
+				throw new NoSuchElementException();
+			}
+			RobotBuildAction action = next;
+			next = action.getPreviousResult();
+			Run<?, ?> run = action.getOwner();
+			return new BuildResult<>(
+					new Build(run.getNumber(), run.getDisplayName(), (int) (run.getTimeInMillis() / 1000)), action);
+		}
+	}
+
+	/**
+	 * Whether this action is a tab of the new build page, which shows the summary of the results as the card of
+	 * the tab ({@code widget.jelly}). Test result actions are tabs with the JUnit plugins that make
+	 * {@link AbstractTestResultAction} a {@code jenkins.model.Tab}, on Jenkins 2.532 and newer.
+	 */
+	@Restricted(NoExternalUse.class)
+	public boolean isTab() {
+		for (Class<?> c = getClass(); c != null; c = c.getSuperclass()) {
+			if (c.getName().equals("jenkins.model.Tab")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public String getReportUrlName() {
