@@ -5,10 +5,15 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import hudson.Launcher;
+import hudson.matrix.AxisList;
+import hudson.matrix.MatrixBuild;
+import hudson.matrix.MatrixProject;
+import hudson.matrix.TextAxis;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
 import hudson.model.FreeStyleBuild;
@@ -28,7 +33,7 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 /**
  * The summary of the robot results on the build page. Where the {@link RobotBuildAction} is a tab of the new build
  * page (with a JUnit plugin whose test result actions are tabs), the summary is the card of that tab on the Overview,
- * and not in the "Legacy" card.
+ * and not in the "Legacy" card. The aggregated results of a matrix build are a tab and card of their own.
  */
 @WithJenkins
 class RobotBuildPageTest {
@@ -87,20 +92,64 @@ class RobotBuildPageTest {
         }
     }
 
+    @Test
+    void newBuildPageShowsAggregatedSummaryInCardOfTab() throws Exception {
+        MatrixBuild b = matrixBuildWithResults();
+        assertThat(b.getAction(AggregatedRobotAction.class), notNullValue());
+
+        try (JenkinsRule.WebClient wc = webClient("alice")) {
+            HtmlPage page = wc.goTo(b.getUrl());
+            List<DomNode> cards = cards(page, "Robot Results");
+            assertThat(cards, hasSize(1));
+            assertThat(cards.get(0).querySelectorAll("#robot-summary-table"), hasSize(1));
+            for (DomNode card : cards(page, "Legacy")) {
+                assertThat(card.getTextContent(), not(containsString("Robot Test Summary")));
+            }
+            assertThat(page.querySelectorAll("#robot-summary-table"), hasSize(1));
+            assertThat(page.querySelector(".app-build-bar__tabs a[href$='/robot']"), notNullValue());
+        }
+    }
+
+    @Test
+    void classicBuildPageShowsAggregatedSummary() throws Exception {
+        MatrixBuild b = matrixBuildWithResults();
+
+        try (JenkinsRule.WebClient wc = webClient("classic")) {
+            HtmlPage page = wc.goTo(b.getUrl());
+            assertThat(page.asNormalizedText(), containsString("Robot Test Summary"));
+            assertThat(page.querySelectorAll("#robot-summary-table"), hasSize(1));
+            assertThat(cards(page, "Robot Results"), empty());
+        }
+    }
+
+    private MatrixBuild matrixBuildWithResults() throws Exception {
+        MatrixProject p = j.createProject(MatrixProject.class);
+        p.setAxes(new AxisList(new TextAxis("X", "a", "b")));
+        p.getBuildersList().add(new CopyOutput());
+        p.getPublishersList().add(publisher());
+        return j.buildAndAssertSuccess(p);
+    }
+
+    private static RobotPublisher publisher() {
+        return new RobotPublisher(null, ".", "output.xml", false, "report.html", "log.html",
+                0, 0, false, "", false, "", false);
+    }
+
+    private static final class CopyOutput extends TestBuilder {
+        @Override
+        public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                throws java.io.IOException, InterruptedException {
+            build.getWorkspace()
+                    .child("output.xml")
+                    .copyFrom(RobotBuildPageTest.class.getResource("low_failure_output.xml"));
+            return true;
+        }
+    }
+
     private FreeStyleBuild buildWithResults() throws Exception {
         FreeStyleProject p = j.createFreeStyleProject();
-        p.getBuildersList().add(new TestBuilder() {
-            @Override
-            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
-                    throws java.io.IOException, InterruptedException {
-                build.getWorkspace()
-                        .child("output.xml")
-                        .copyFrom(RobotBuildPageTest.class.getResource("low_failure_output.xml"));
-                return true;
-            }
-        });
-        p.getPublishersList().add(new RobotPublisher(null, ".", "output.xml", false, "report.html", "log.html",
-                0, 0, false, "", false, "", false));
+        p.getBuildersList().add(new CopyOutput());
+        p.getPublishersList().add(publisher());
         return j.buildAndAssertSuccess(p);
     }
 
