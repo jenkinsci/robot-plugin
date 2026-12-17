@@ -16,17 +16,21 @@ limitations under the License.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:d="jelly:define" xmlns:l="/lib/layout" xmlns:t="/lib/hudson" xmlns:f="/lib/form" xmlns:i="jelly:fmt" xmlns:u="/hudson/plugins/robot/util">
-  <table style="margin-top: 1em; margin-left:1em;">
-    <t:summary icon="/plugin/robot/robot-large.png">
-      <h4>${%summary.header}</h4>
-      <j:choose>
-        <j:when test="${it.lastBuildAction != null}">
-            <u:robotsummary action="${it.lastBuildAction}"/>
-        </j:when>
-        <j:otherwise>
-          <p>${%noresults}</p>
-        </j:otherwise>
-      </j:choose>
-    </t:summary>
-  </table>
+  <!-- the new job page leaves out the summary of the latest results, which the page of the build shows -->
+  <l:userExperimentalFlag var="newJobPage" flagClassName="jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag" />
+  <j:if test="${!newJobPage}">
+    <table style="margin-top: 1em; margin-left:1em;">
+      <t:summary icon="/plugin/robot/robot-large.png">
+        <h4>${%summary.header}</h4>
+        <j:choose>
+          <j:when test="${it.lastBuildAction != null}">
+              <u:robotsummary action="${it.lastBuildAction}"/>
+          </j:when>
+          <j:otherwise>
+            <p>${%noresults}</p>
+          </j:otherwise>
+        </j:choose>
+      </t:summary>
+    </table>
+  </j:if>
 </j:jelly>
