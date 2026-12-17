@@ -1,0 +1,7 @@
+<?jelly escape-by-default='true'?>
+<!-- the card of the tab of the robot results on the Overview of the new build page -->
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:u="/hudson/plugins/robot/util">
+  <l:card title="${it.displayName}" expandable="${it.urlName}">
+    <u:robotsummary action="${it}"/>
+  </l:card>
+</j:jelly>
