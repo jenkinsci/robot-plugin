@@ -3,6 +3,7 @@ package hudson.plugins.robot;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import hudson.Launcher;
 import hudson.model.AbstractBuild;
@@ -19,7 +20,8 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 /**
  * The robot results on the job page. The new job page leaves out the summary of the latest results, which the build
- * page shows.
+ * page shows. With the new job page and the new build page, the job page has no trend either: the card of the robot
+ * results on the build page shows it.
  */
 @WithJenkins
 class RobotJobPageTest {
@@ -35,10 +37,14 @@ class RobotJobPageTest {
         User.getById("classic", true);
         User.getById("newjob", true)
                 .addProperty(new UserExperimentalFlagsProperty(Map.of("new-job-page.flag", "true")));
+        User.getById("alice", true)
+                .addProperty(new UserExperimentalFlagsProperty(
+                        Map.of("new-job-page.flag", "true", "new-build-page.flag", "true")));
         project = j.createFreeStyleProject("p");
         project.getBuildersList().add(new CopyOutput());
         project.getPublishersList().add(new RobotPublisher(null, ".", "output.xml", false, "report.html", "log.html",
                 0, 0, false, "", false, "", false));
+        j.buildAndAssertSuccess(project);
         j.buildAndAssertSuccess(project);
     }
 
@@ -50,6 +56,23 @@ class RobotJobPageTest {
     @Test
     void classicJobPageShowsSummaryOfLatestResults() throws Exception {
         assertThat(jobPage("classic"), containsString("robot-summary-table"));
+    }
+
+    @Test
+    void newJobAndBuildPagesHaveNoTrend() throws Exception {
+        assumeTrue(project.getLastBuild().getAction(RobotBuildAction.class).isTab(),
+                "the JUnit plugin shows test results as tabs");
+        assertThat(jobPage("alice"), not(containsString("passfailgraph")));
+    }
+
+    @Test
+    void newJobPageWithClassicBuildPageShowsTrend() throws Exception {
+        assertThat(jobPage("newjob"), containsString("passfailgraph"));
+    }
+
+    @Test
+    void classicJobPageShowsTrend() throws Exception {
+        assertThat(jobPage("classic"), containsString("passfailgraph"));
     }
 
     private String jobPage(String user) throws Exception {

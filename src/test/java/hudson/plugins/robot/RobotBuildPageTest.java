@@ -69,6 +69,28 @@ class RobotBuildPageTest {
     }
 
     @Test
+    void newBuildPageShowsTrendInCardOfTab() throws Exception {
+        FreeStyleBuild first = buildWithResults();
+        RobotBuildAction action = first.getAction(RobotBuildAction.class);
+        assumeTrue(action.isTab(), "the JUnit plugin shows test results as tabs");
+
+        try (JenkinsRule.WebClient wc = webClient("alice")) {
+            HtmlPage page = wc.goTo(first.getUrl());
+            List<DomNode> cards = cards(page, action.getDisplayName());
+            assertThat(cards, hasSize(1));
+            // a trend needs two results
+            assertThat(cards.get(0).querySelectorAll(".echarts-card-trend"), empty());
+
+            FreeStyleBuild second = j.buildAndAssertSuccess(first.getParent());
+            page = wc.goTo(second.getUrl());
+            cards = cards(page, action.getDisplayName());
+            assertThat(cards.get(0).querySelectorAll(".echarts-card-trend"), hasSize(1));
+            assertThat(second.getAction(RobotBuildAction.class).getRobotTrendChart()
+                    .getConfigurableBuildTrendModel("{}"), containsString("\"domainAxisLabels\":[\"#1\",\"#2\"]"));
+        }
+    }
+
+    @Test
     void newBuildPageShowsSummaryWithoutTab() throws Exception {
         FreeStyleBuild b = buildWithResults();
         assumeFalse(b.getAction(RobotBuildAction.class).isTab(), "the JUnit plugin shows test results as tabs");
