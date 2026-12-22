@@ -19,7 +19,8 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 /**
  * The robot results on the job page. The new job page leaves out the summary of the latest results, which the build
- * page shows.
+ * page shows. With the new job page and the new build page, the job page has no trend either: the Trends tab of the
+ * build shows it.
  */
 @WithJenkins
 class RobotJobPageTest {
@@ -35,10 +36,17 @@ class RobotJobPageTest {
         User.getById("classic", true);
         User.getById("newjob", true)
                 .addProperty(new UserExperimentalFlagsProperty(Map.of("new-job-page.flag", "true")));
+        User.getById("alice", true)
+                .addProperty(new UserExperimentalFlagsProperty(
+                        Map.of("new-job-page.flag", "true", "new-build-page.flag", "true")));
+        User.getById("disabled", true)
+                .addProperty(new UserExperimentalFlagsProperty(
+                        Map.of("new-job-page.flag", "false", "new-build-page.flag", "false")));
         project = j.createFreeStyleProject("p");
         project.getBuildersList().add(new CopyOutput());
         project.getPublishersList().add(new RobotPublisher(null, ".", "output.xml", false, "report.html", "log.html",
                 0, 0, false, "", false, "", false));
+        j.buildAndAssertSuccess(project);
         j.buildAndAssertSuccess(project);
     }
 
@@ -50,6 +58,21 @@ class RobotJobPageTest {
     @Test
     void classicJobPageShowsSummaryOfLatestResults() throws Exception {
         assertThat(jobPage("classic"), containsString("robot-summary-table"));
+    }
+
+    @Test
+    void newJobAndBuildPagesHaveNoTrend() throws Exception {
+        assertThat(jobPage("alice"), not(containsString("passfailgraph")));
+    }
+
+    @Test
+    void newJobPageWithClassicBuildPageShowsTrend() throws Exception {
+        assertThat(jobPage("newjob"), containsString("passfailgraph"));
+    }
+
+    @Test
+    void classicJobAndBuildPagesShowTrend() throws Exception {
+        assertThat(jobPage("disabled"), containsString("passfailgraph"));
     }
 
     private String jobPage(String user) throws Exception {

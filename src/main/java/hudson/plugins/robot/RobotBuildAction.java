@@ -312,6 +312,11 @@ public class RobotBuildAction extends AbstractTestResultAction<RobotBuildAction>
 		return (int) getResult().getOverallTotal();
 	}
 
+	@Override
+	public int getSkipCount() {
+		return (int) getResult().getOverallSkipped();
+	}
+
 	/**
 	 * {@inheritDoc}
 	 */
