@@ -41,6 +41,8 @@ import java.util.logging.Logger;
 import jakarta.servlet.ServletException;
 
 import org.apache.commons.lang3.StringUtils;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.StaplerProxy;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
@@ -310,6 +312,11 @@ public class RobotBuildAction extends AbstractTestResultAction<RobotBuildAction>
 		return (int) getResult().getOverallTotal();
 	}
 
+	@Override
+	public int getSkipCount() {
+		return (int) getResult().getOverallSkipped();
+	}
+
 	/**
 	 * {@inheritDoc}
 	 */
@@ -332,6 +339,21 @@ public class RobotBuildAction extends AbstractTestResultAction<RobotBuildAction>
 	@Override
 	public String getUrlName() {
 		return "robot";
+	}
+
+	/**
+	 * Whether this action is a tab of the new build page, which shows the summary of the results as the card of
+	 * the tab ({@code widget.jelly}). Test result actions are tabs with the JUnit plugins that make
+	 * {@link AbstractTestResultAction} a {@code jenkins.model.Tab}, on Jenkins 2.532 and newer.
+	 */
+	@Restricted(NoExternalUse.class)
+	public boolean isTab() {
+		for (Class<?> c = getClass(); c != null; c = c.getSuperclass()) {
+			if (c.getName().equals("jenkins.model.Tab")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public String getReportUrlName() {

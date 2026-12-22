@@ -16,21 +16,26 @@ limitations under the License.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:d="jelly:define" xmlns:l="/lib/layout" xmlns:t="/lib/hudson" xmlns:f="/lib/form" xmlns:i="jelly:fmt" xmlns:local="local">
-    <script src="${rootURL}/plugin/robot/robot.js"/>
-    <st:include class="hudson.plugins.robot.model.RobotTestObject" page="robotcss.jelly" />
-    <j:if test="${from.isDisplayGraph()}">
-    <div align="right">
-        <div class="test-trend-caption">${%trend.graph.header}</div>
-        <div class="passfail">
-            <a href="${from.urlName}">
-                <img id="passfailgraph" src="" title="Browse results" width="500" height="200"/>
-            </a><br/>
-            <span id="robot-fromurl-id" data-url="${from.urlName}/"></span>
-            <p><label><input type="checkbox" id="zoomToChanges"/>Zoom to changes</label></p>
-            <p><label><input type="checkbox" id="failedOnly"/>Show only failed</label></p>
-            <p><label><input min="0" max="9999" step="1" placeholder="all" value="" type="number" id="maxBuildsToShow"/>Max builds</label></p>
-            <br/><p style="float:right"><a id="passfailgraph_hd_link" href="">Show bigger image</a></p>
+    <!-- with the new job page and the new build page, the Trends tab of the build shows the trend (metrics-aggregation plugin) -->
+    <l:userExperimentalFlag var="newJobPage" flagClassName="jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag" />
+    <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
+    <j:if test="${!(newJobPage and newBuildPage)}">
+        <script src="${rootURL}/plugin/robot/robot.js"/>
+        <st:include class="hudson.plugins.robot.model.RobotTestObject" page="robotcss.jelly" />
+        <j:if test="${from.isDisplayGraph()}">
+        <div align="right">
+            <div class="test-trend-caption">${%trend.graph.header}</div>
+            <div class="passfail">
+                <a href="${from.urlName}">
+                    <img id="passfailgraph" src="" title="Browse results" width="500" height="200"/>
+                </a><br/>
+                <span id="robot-fromurl-id" data-url="${from.urlName}/"></span>
+                <p><label><input type="checkbox" id="zoomToChanges"/>Zoom to changes</label></p>
+                <p><label><input type="checkbox" id="failedOnly"/>Show only failed</label></p>
+                <p><label><input min="0" max="9999" step="1" placeholder="all" value="" type="number" id="maxBuildsToShow"/>Max builds</label></p>
+                <br/><p style="float:right"><a id="passfailgraph_hd_link" href="">Show bigger image</a></p>
+            </div>
         </div>
-    </div>
+        </j:if>
     </j:if>
 </j:jelly>

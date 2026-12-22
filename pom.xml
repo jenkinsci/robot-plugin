@@ -3,7 +3,7 @@
 	<parent>
 		<groupId>org.jenkins-ci.plugins</groupId>
 		<artifactId>plugin</artifactId>
-		<version>5.24</version>
+		<version>6.2250.va_d01d559a_209</version>
 	</parent>
 
 	<artifactId>robot</artifactId>
@@ -28,8 +28,8 @@
 
 	<properties>
 		<!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
-		<jenkins.baseline>2.479</jenkins.baseline>
-		<jenkins.version>${jenkins.baseline}.1</jenkins.version>
+		<jenkins.baseline>2.555</jenkins.baseline>
+		<jenkins.version>${jenkins.baseline}.3</jenkins.version>
 		<ban-junit4-imports.skip>false</ban-junit4-imports.skip>
 	</properties>
 
@@ -41,10 +41,21 @@
 	</scm>
 	<dependencyManagement>
 		<dependencies>
+			<!-- minimum versions required by metrics-aggregation, a test dependency -->
+			<dependency>
+				<groupId>io.jenkins.plugins</groupId>
+				<artifactId>data-tables-api</artifactId>
+				<version>2.3.8-1673.vf661a_d2c895c</version>
+			</dependency>
+			<dependency>
+				<groupId>io.jenkins.plugins</groupId>
+				<artifactId>echarts-api</artifactId>
+				<version>6.1.0-1392.v4a_7d145e6d11</version>
+			</dependency>
 			<dependency>
 				<groupId>io.jenkins.tools.bom</groupId>
 				<artifactId>bom-${jenkins.baseline}.x</artifactId>
-				<version>4051.v78dce3ce8b_d6</version>
+				<version>7499.v83b_a_de8d2a_25</version>
 				<scope>import</scope>
 				<type>pom</type>
 			</dependency>
@@ -54,6 +65,12 @@
 		<dependency>
 			<groupId>org.jenkins-ci.plugins</groupId>
 			<artifactId>structs</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.jenkins.plugins</groupId>
+			<artifactId>metrics-aggregation</artifactId>
+			<version>2.267.v4349b_02e790c</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.mockito</groupId>
@@ -106,6 +123,7 @@
 		<dependency>
 			<groupId>io.jenkins.blueocean</groupId>
 			<artifactId>blueocean-rest-impl</artifactId>
+			<version>1.27.26</version>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
